@@ -1,0 +1,40 @@
+# Visual Studio / Rider / IDE files
+.vs/
+.vscode/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.xcodeproj
+*.xcworkspace
+*.code-workspace
+
+# Unreal Engine generated & cache directories
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+
+# Packaged builds and staging outputs
+Packaged/
+Releases/
+*.zip
+*.7z
+*.rar
+
+# Unreal Engine temporary / user files
+*.db
+*.pyc
+*.pyo
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Source control lock / temp artifacts
+*.orig
+*.rej
