@@ -1,8 +1,8 @@
 # Lust House Casino: The Chemistry Chronicles — Technical Blueprint Specification (v1.0)
 
-* **Target Engine:** Unreal Engine 5 (Blueprints / C++ Hybrid Ready)
+* **Target Engine:** Unreal Engine 5 (Windows Target)
 * **Architecture Pattern:** Data-Driven, Component-Based, Event-Driven UI
-* **Purpose:** Implementation reference for Core Structs, DataTables, `BPC_ChemistryComponent`, `BP_CocktailStation`, `GI_LustHouse`, and `USG_LustHouseSave`.
+* **Purpose:** Complete implementation reference for Core Enums, Structs, DataTables, `BPC_ChemistryComponent`, `BP_CocktailStation`, `GI_LustHouse`, `USG_LustHouseSave`, and `WBP_SmartphoneHUD`.
 
 ---
 
@@ -65,8 +65,18 @@ Create all enums and structs inside `Content/_Core/Structs/` before creating Dat
 * **`FCutawayData`** (Row structure for `DT_Cutaways`)
   * `DisplayTitle` (`Text`)
   * `CharacterID` (`Name`)
+  * `Description` (`Text`)
   * `Thumbnail` (`Texture2D` Soft Object Reference)
+  * `LockedHint` (`Text`)
   * `VideoSource` (`MediaSource` Soft Object Reference)
+  * `FirstUnlockTokenBonus` (`Integer`)
+* **`FVIPTierData`** (Row structure for `DT_VIPTiers`)
+  * `TierEnum` (`E_VIPTier`)
+  * `TierDisplayName` (`Text`)
+  * `MinTokensRequired` (`Integer`)
+  * `TierBadgeColor` (`LinearColor`)
+  * `FloorPayoutMultiplier` (`Float`)
+  * `UnlockedAccessTags` (`Array<Name>`)
 
 ---
 
@@ -83,6 +93,26 @@ Uses struct `FIngredientData`.
 | `ING_StarlightTonic` | Starlight Tonic | `Mixer` | `10.0` | `0.0` | `35.0` | `0` |
 | `ING_ChiliBitters` | Ember Bitters | `Modifier` | `-5.0` | `20.0` | `25.0` | `5` |
 | `ING_GoldFlake` | 24k Gold Garnish | `Garnish` | `15.0` | `10.0` | `20.0` | `10` |
+
+### `DT_Cutaways` (`Content/Data/Media/DT_Cutaways`)
+Uses struct `FCutawayData`. All `VideoSource` assets must reference `.mp4` files inside `Content/Movies/`.
+
+| Row Name | DisplayTitle | CharacterID | FirstUnlockTokenBonus | LockedHint |
+| :--- | :--- | :--- | :---: | :--- |
+| `Cutaway_Mint_Signature01` | Electric Velvet | `Char_Mint` | `15` | Serve Mint a drink hitting her ideal Sweetness & Spark target zone. |
+| `Cutaway_Mint_AfterHours` | Midnight Toast | `Char_Mint` | `25` | Reach `VelvetVIP` tier and trigger a second Signature Match with Mint. |
+| `Cutaway_Intro_Shuttle` | Arrival at Lust House | `System` | `5` | Complete the airport-to-casino shuttle arrival sequence. |
+| `Cutaway_Suite_InnerCircle` | Beyond the Velvet Rope | `System` | `50` | Unlock `InnerCircle` status and enter the private penthouse lounge. |
+
+### `DT_VIPTiers` (`Content/Data/Economy/DT_VIPTiers`)
+Uses struct `FVIPTierData`.
+
+| Row Name | TierEnum | TierDisplayName | MinTokensRequired | FloorPayoutMultiplier | UnlockedAccessTags |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `Tier_01_Guest` | `Guest` | Casino Guest | `0` | `1.0x` | `Access.MainFloor`, `Access.VelvetBar.Standard` |
+| `Tier_02_HighRoller` | `HighRoller` | High Roller | `25` | `1.15x` | `Access.HighLimitTables`, `Access.VelvetBar.TopShelf` |
+| `Tier_03_VelvetVIP` | `VelvetVIP` | Velvet VIP | `75` | `1.35x` | `Access.PrivateBooths`, `Access.VelvetBar.Reserve` |
+| `Tier_04_InnerCircle` | `InnerCircle` | Inner Circle | `150` | `1.50x` | `Access.PenthouseSuite`, `Access.AllAreas` |
 
 ---
 
@@ -117,7 +147,7 @@ Uses struct `FIngredientData`.
      * Broadcast `OnSignatureMatchTriggered(SignatureCutawayID, SignatureCutawayVideo)`.
      * Broadcast `OnChemistryUpdated(CurrentChemistry, SignatureMatch)`.
    * **If False:**
-     * Compare Euclidean distance to `IdealMin/Max` midpoint before vs. after drink.
+     * Compare distance to `IdealMin/Max` midpoint before vs. after drink.
      * Broadcast `OnChemistryUpdated` with `Pleased` (distance decreased) or `Neutral` (distance increased/unchanged).
 4. **Persistence Sync:**
    * Call `GI_LustHouse->SyncCharacterChemistry(CharacterID, CurrentChemistry, bIsBurnedOut)`.
@@ -130,22 +160,70 @@ Uses struct `FIngredientData`.
 * **Parent Class:** `BP_MiniGameBase` (Implements `BPI_Interactable`)
 
 ### State Machine (`E_BarState`)
+1. **`State_Idle`:** Station awaits player interaction via `BPI_Interactable::Interact(Instigator)`.
+2. **`State_OrderIntro`:** Blends camera (`SetViewTargetWithBlend`, `0.6s`, Cubic) to `Cam_BarCounter`; swaps `IMC_Gameplay` to `IMC_MiniGame`; displays seated NPC mood hint on `WBP_CocktailHUD`.
+3. **`State_BuildDrink`:** Player selects 1 item per category (`BaseSpirit`, `Mixer`, `Modifier`, `Garnish`) from `DT_Ingredients`; dynamic material parameter `LiquidColor` lerps on the 3D Martini glass mesh as deltas sum.
+4. **`State_PourAndShake`:**
+   * **Pour Phase:** Hold-and-release input inside sweet spot applies `1.15x` multiplier (`0.85x` outside).
+   * **Shake Phase:** 3-second rhythm window raises `ShakeQualityMultiplier` up to `1.25x` on `Spark`; over-tapping applies a `-10.0` penalty to `Sweetness`.
+5. **`State_ServeAndCutaway`:**
+   * Calls `TargetNPC->BPC_ChemistryComponent->ApplyDrinkChemistry(FinalDelta, ShakeQualityMultiplier)`.
+   * If `SignatureMatch` returns `True`, opens `WBP_CutawayPlayer`, plays `UMediaPlayer` video from `Content/Movies/`, grants bonus VIP Tokens, restores `IMC_Gameplay`, blends camera back to player, and returns to `State_Idle`.
 
-```text
-[State_Idle] 
-   │  (Player triggers BPI_Interactable::Interact)
-   ▼
-[State_OrderIntro] ──► Blend camera to Cam_BarCounter; swap IMC_Gameplay -> IMC_MiniGame; show NPC hint
-   │
-   ▼
-[State_BuildDrink] ──► Pick 1 BaseSpirit, 1 Mixer, 1 Modifier, 1 Garnish; lerp Glass Dynamic Material
-   │
-   ▼
-[State_PourAndShake] ──► Pour hold-release (1.15x / 0.85x) + 3s Shake rhythm (up to 1.25x Spark; -10 Sweet penalty if over-shaken)
-   │
-   ▼
-[State_ServeAndCutaway] ──► Call TargetNPC->BPC_ChemistryComponent->ApplyDrinkChemistry()
-   │
-   ├──► (If SignatureMatch) ──► Open WBP_CutawayPlayer -> Play UMediaPlayer (.mp4) -> Grant VIP Tokens
-   │
-   └──► Restore IMC_Gameplay; blend camera back to Player; return to [State_Idle]
+---
+
+## 5. Persistence & Runtime Spec: `GI_LustHouse` & `USG_LustHouseSave`
+
+### SaveGame Object: `USG_LustHouseSave` (`Content/_Core/Save/USG_LustHouseSave`)
+* `SaveSlotName` (`String`, Default: `"LustHouse_Slot_01"`)
+* `SaveTimestamp` (`DateTime`)
+* `CurrentVIPTier` (`E_VIPTier`)
+* `CashBalance` (`Integer`)
+* `VIPTokens` (`Integer`)
+* `CharacterChemistryMap` (`Map<Name, FChemistryProfile>`)
+* `BurnedOutCharacters` (`Set<Name>`)
+* `UnlockedCutawayIDs` (`Set<Name>`)
+* `OwnedInventoryItems` (`Map<Name, Integer>`)
+* `CompletedStoryFlags` (`Set<Name>`)
+
+### GameInstance Hub: `GI_LustHouse` (`Content/_Core/GI_LustHouse`)
+* **Cached Runtime Variables:**
+  * `ActiveSaveGame` (`USG_LustHouseSave`)
+  * `CachedVIPTokens` (`Integer`)
+  * `CachedChemistryMap` (`Map<Name, FChemistryProfile>`)
+  * `CachedUnlockedCutaways` (`Set<Name>`)
+  * `bSavePending` (`Boolean`)
+* **Global Dispatchers:**
+  * `OnVIPTokensChanged(Integer NewTotal, Integer Delta)`
+  * `OnChemistrySaved(Name CharacterID, FChemistryProfile UpdatedProfile)`
+  * `OnCutawayUnlocked(Name CutawayID, MediaSource MediaSourceRef)`
+  * `OnSaveCompleted(Boolean bSuccess)`
+
+### Key Functions on `GI_LustHouse`
+1. **`Init` / `LoadOrCreateSave`:**
+   * Checks `DoesSaveGameExist("LustHouse_Slot_01", 0)`.
+   * Loads existing save via `AsyncLoadGameFromSlot` or instantiates defaults (`VIPTokens = 10`, `CurrentVIPTier = Guest`) and writes initial save.
+2. **`ModifyVIPTokens(Integer Delta) -> Boolean`:**
+   * Rejects transaction if `Delta < 0` and `(CachedVIPTokens + Delta) < 0`.
+   * Updates `CachedVIPTokens`, recalculates `CurrentVIPTier` against `DT_VIPTiers`, broadcasts `OnVIPTokensChanged`, and calls `RequestAsyncSave()`.
+3. **`UnlockCutaway(Name CutawayID, MediaSource MediaRef)`:**
+   * If `!CachedUnlockedCutaways.Contains(CutawayID)`, adds to both runtime set and `ActiveSaveGame->UnlockedCutawayIDs`, awards `FirstUnlockTokenBonus` from `DT_Cutaways`, broadcasts `OnCutawayUnlocked`, and calls `RequestAsyncSave()`.
+4. **`RequestAsyncSave()` (Debounced Persistence):**
+   * Sets `bSavePending = true` and starts/resets a `0.5s` `SetTimerByEvent` handle.
+   * On timer fire, copies cached maps/sets to `ActiveSaveGame`, sets `SaveTimestamp = Now()`, executes `AsyncSaveGameToSlot`, and resets `bSavePending = false`.
+
+---
+
+## 6. UI & Level Transition Integration
+
+* **NPC Hydration on Spawn (`BeginPlay`):**
+  * `BP_LustHouseCharacter` queries `GI_LustHouse->GetSavedChemistry(CharacterID)`.
+  * Always use a safe `Find` fallback returning `(0.0, 0.0, 0.0)` if `CharacterID` is not yet present in `CachedChemistryMap`.
+* **Smartphone HUD (`WBP_SmartphoneHUD`):**
+  * Binds directly to `GI_LustHouse` dispatchers (`OnVIPTokensChanged`, `OnChemistrySaved`, `OnCutawayUnlocked`) on `Construct` and unbinds on `Destruct` to prevent stale references across map loads.
+  * **Wallet Tab (`WBP_Phone_Wallet`):** Reads `CashBalance`, `CachedVIPTokens`, and `DT_VIPTiers` progress.
+  * **Contacts Tab (`WBP_Phone_Contacts`):** Displays `Sweetness`, `Potency`, and `Spark` progress bars from `CachedChemistryMap` plus burnout status.
+  * **Gallery Tab (`WBP_Phone_Gallery`):** Iterates `DT_Cutaways`; unlocked IDs launch `WBP_CutawayPlayer`, locked IDs show `LockedHint`.
+  * **Inventory Tab (`WBP_Phone_Inventory`):** Displays owned items from `OwnedInventoryItems`.
+* **Packaged Media Path Rule:**
+  * Place all `.mp4` cutaway files inside `Content/Movies/` so Unreal's packaging pipeline automatically bundles them into Windows builds without broken file paths.
