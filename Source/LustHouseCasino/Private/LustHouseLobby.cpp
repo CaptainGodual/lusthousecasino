@@ -2,15 +2,11 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
-#include "Components/PointLightComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
-#include "Engine/PointLight.h"
-#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "LustHouseCasinoFloor.h"
 #include "LustHouseGameInstance.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -41,103 +37,35 @@ namespace
             [Label(FText::FromString(Text), 11, Gold)];
     }
 
-    const FVector CameraPositions[] = {
-        FVector(-550, -140, 215), FVector(80, -500, 230),
-        FVector(80, 580, 235), FVector(360, 0, 230)
-    };
-    const FVector CameraTargets[] = {
-        FVector(-130, -415, 95), FVector(950, -540, 155),
-        FVector(790, 500, 155), FVector(1020, 0, 190)
-    };
+    enum class EStop { Entrance, Slots, Blackjack, Roulette, Bar, Tickets, Reception, Hotel };
 
-    void BuildLobby(UWorld& World)
+    struct FCasinoView
     {
-        UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-        UMaterialInterface* BaseMaterial = LoadObject<UMaterialInterface>(
-            nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-        if (!Cube || !BaseMaterial)
-        {
-            UE_LOG(LogTemp, Error, TEXT("Lobby requires the Unreal Engine basic shapes."));
-            return;
-        }
+        EStop Stop;
+        const TCHAR* Label;
+        const TCHAR* Description;
+        FVector Position;
+        FVector Focus;
+    };
 
-        auto Block = [&](FVector Position, FVector Dimensions, FLinearColor Color, float Yaw = 0.f)
-        {
-            AStaticMeshActor* Actor = World.SpawnActor<AStaticMeshActor>(Position, FRotator(0, Yaw, 0));
-            UStaticMeshComponent* Mesh = Actor->GetStaticMeshComponent();
-            Mesh->SetMobility(EComponentMobility::Movable);
-            Mesh->SetStaticMesh(Cube);
-            Actor->SetActorScale3D(Dimensions / 100.0);
-            UMaterialInstanceDynamic* Finish = UMaterialInstanceDynamic::Create(BaseMaterial, Actor);
-            Finish->SetVectorParameterValue(TEXT("Color"), Color);
-            Mesh->SetMaterial(0, Finish);
-        };
-        auto Lamp = [&](FVector Position, FLinearColor Color, float Intensity, float Radius)
-        {
-            APointLight* Actor = World.SpawnActor<APointLight>(Position, FRotator::ZeroRotator);
-            UPointLightComponent* Light = CastChecked<UPointLightComponent>(Actor->GetLightComponent());
-            Light->SetMobility(EComponentMobility::Movable);
-            Light->SetLightColor(Color);
-            Light->SetIntensity(Intensity);
-            Light->SetAttenuationRadius(Radius);
-        };
-
-        const FLinearColor Stone(0.05f, 0.04f, 0.05f);
-        const FLinearColor Velvet(0.26f, 0.017f, 0.042f);
-        const FLinearColor Brass(0.57f, 0.31f, 0.08f);
-        const FLinearColor Wood(0.10f, 0.04f, 0.025f);
-        Block({0, 0, -16}, {2400, 1600, 32}, Stone);
-        Block({0, 0, 570}, {2400, 1600, 40}, Stone);
-        Block({0, -810, 280}, {2400, 40, 560}, Stone);
-        Block({0, 810, 280}, {2400, 40, 560}, Stone);
-        Block({1190, 0, 280}, {40, 1600, 560}, Wood);
-        Block({0, 0, 2}, {2300, 280, 4}, Velvet);
-        for (float Side : {-1.f, 1.f})
-        {
-            Block({0, Side * 143, 4}, {2300, 5, 5}, Brass);
-            for (int32 X = -850; X <= 1050; X += 380)
-            {
-                Block({static_cast<double>(X), Side * 700, 275}, {74, 74, 550}, Wood);
-                Block({static_cast<double>(X), Side * 700, 38}, {96, 96, 76}, Brass);
-                Block({static_cast<double>(X), Side * 700, 500}, {96, 96, 24}, Brass);
-                Block({static_cast<double>(X), Side * 650, 315}, {18, 20, 100}, Gold);
-                Lamp({static_cast<double>(X), Side * 592, 315}, FLinearColor(1, 0.54f, 0.27f), 1800, 460);
-            }
-        }
-
-        // Reception desk, lounge seating, bar counter and penthouse doors.
-        Block({-130, -420, 55}, {260, 85, 110}, Wood);
-        Block({-130, -420, 113}, {280, 98, 12}, Brass);
-        for (double X : {-480.0, 125.0})
-        {
-            Block({X, 480, 33}, {180, 105, 55}, Velvet);
-            Block({X, 524, 66}, {180, 22, 82}, Velvet);
-        }
-        Block({1070, -520, 148}, {28, 285, 296}, Brass);
-        Block({1048, -520, 145}, {30, 256, 290}, Stone);
-        Block({1030, -520, 276}, {12, 253, 12}, Gold);
-        Lamp({966, -520, 270}, FLinearColor(1.f, 0.70f, 0.32f), 2600, 420);
-        Block({730, 520, 54}, {360, 72, 108}, Wood);
-        Block({730, 520, 112}, {375, 84, 12}, Brass);
-        for (double X : {600.0, 730.0, 860.0})
-        {
-            Block({X, 405, 35}, {22, 22, 70}, Brass);
-            Block({X, 405, 72}, {55, 52, 13}, Velvet);
-        }
-        Block({1165, 0, 158}, {18, 318, 316}, Brass);
-        Block({1152, -76, 151}, {18, 145, 302}, Velvet);
-        Block({1152, 76, 151}, {18, 145, 302}, Velvet);
-        for (double Y : {-18.0, 18.0})
-        {
-            Block({1138, Y, 144}, {15, 8, 36}, Brass);
-        }
-        for (double X : {-510.0, 75.0, 660.0})
-        {
-            Block({X, 0, 478}, {155, 155, 12}, Brass, 45);
-            Block({X, 0, 497}, {8, 8, 110}, Brass);
-            Lamp({X, 0, 440}, FLinearColor(1, 0.76f, 0.47f), 7400, 730);
-        }
-    }
+    const FCasinoView CasinoViews[] = {
+        {EStop::Entrance, TEXT("Entrance"), TEXT("The chandelier marks the crossing to the gaming floor."),
+            {-1880, 0, 179}, {-720, 0, 290}},
+        {EStop::Slots, TEXT("Slots"), TEXT("Two banks of slot machines fill the west wing."),
+            {-280, -2280, 182}, {960, -1590, 135}},
+        {EStop::Blackjack, TEXT("Blackjack"), TEXT("Four blackjack tables line the north room."),
+            {-240, -65, 185}, {980, -45, 105}},
+        {EStop::Roulette, TEXT("Roulette"), TEXT("Four roulette tables sit east of blackjack."),
+            {-240, 1100, 185}, {990, 1200, 105}},
+        {EStop::Bar, TEXT("Velvet Bar"), TEXT("The Velvet Bar serves house cocktails. Top-shelf stock opens at High Roller."),
+            {-1860, -1050, 180}, {-1300, -1330, 137}},
+        {EStop::Tickets, TEXT("Tickets"), TEXT("The pull ticket booth is east of the entrance aisle."),
+            {-1710, 125, 178}, {-1260, 410, 135}},
+        {EStop::Reception, TEXT("Check in"), TEXT("Reception is available throughout your stay."),
+            {-1825, 1150, 176}, {-1450, 1430, 124}},
+        {EStop::Hotel, TEXT("Hotel"), TEXT("The hotel corridor leads to the guest rooms."),
+            {-920, 2240, 172}, {530, 2240, 151}},
+    };
 }
 
 ALustHouseLobbyMode::ALustHouseLobbyMode()
@@ -148,7 +76,7 @@ ALustHouseLobbyMode::ALustHouseLobbyMode()
 
 void ALustHouseLobbyMode::StartPlay()
 {
-    BuildLobby(*GetWorld());
+    BuildLustHouseCasinoFloor(*GetWorld());
     Super::StartPlay();
 }
 
@@ -159,9 +87,14 @@ void ALustHouseLobbyController::BeginPlay()
     {
         return;
     }
-    const FVector ArrivalPosition(-850, 0, 260);
-    LobbyCamera = GetWorld()->SpawnActor<ACameraActor>(ArrivalPosition, FRotator(-3, 0, 0));
-    LobbyCamera->GetCameraComponent()->SetFieldOfView(88);
+    const FCasinoView& Arrival = CasinoViews[0];
+    LobbyCamera = GetWorld()->SpawnActor<ACameraActor>(Arrival.Position,
+        (Arrival.Focus - Arrival.Position).Rotation());
+    if (!LobbyCamera)
+    {
+        return;
+    }
+    LobbyCamera->GetCameraComponent()->SetFieldOfView(82);
     SetViewTarget(LobbyCamera);
     bAutoManageActiveCameraTarget = false;
     bShowMouseCursor = true;
@@ -175,17 +108,39 @@ void ALustHouseLobbyController::BeginPlay()
         ? TEXT("Welcome back. Your room preferences are on file.")
         : TEXT("Your shuttle has arrived. Check in at reception."));
 
-    TSharedRef<SHorizontalBox> Destinations = SNew(SHorizontalBox);
-    const TCHAR* Stops[] = {TEXT("Reception"), TEXT("Casino entrance"), TEXT("Velvet Bar"), TEXT("VIP elevators")};
-    for (int32 Index = 0; Index < UE_ARRAY_COUNT(Stops); ++Index)
+    TSharedRef<SVerticalBox> Destinations = SNew(SVerticalBox);
+    constexpr int32 StopsPerRow = 4;
+    for (int32 FirstStop = 0; FirstStop < UE_ARRAY_COUNT(CasinoViews); FirstStop += StopsPerRow)
     {
-        Destinations->AddSlot().AutoWidth().Padding(0, 0, 5, 0)
-        [Action(Stops[Index], FOnClicked::CreateWeakLambda(this, [this, Index]
+        TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+        const int32 LastStop = FMath::Min(FirstStop + StopsPerRow, static_cast<int32>(UE_ARRAY_COUNT(CasinoViews)));
+        for (int32 Index = FirstStop; Index < LastStop; ++Index)
         {
-            Visit(Index);
-            return FReply::Handled();
-        }))];
+            Row->AddSlot().AutoWidth().Padding(0, 0, 5, 5)
+            [Action(CasinoViews[Index].Label, FOnClicked::CreateWeakLambda(this, [this, Index]
+            {
+                Visit(Index);
+                return FReply::Handled();
+            }))];
+        }
+        Destinations->AddSlot().AutoHeight()[Row];
     }
+    Destinations->AddSlot().AutoHeight().HAlign(HAlign_Left)
+    [
+        SNew(SButton).ContentPadding(FMargin(10, 7))
+        .OnClicked(FOnClicked::CreateWeakLambda(this, [this]
+        {
+            bShowPhone = !bShowPhone;
+            return FReply::Handled();
+        }))
+        [
+            SNew(STextBlock).Text_Lambda([this]
+            {
+                return FText::FromString(bShowPhone ? TEXT("Hide phone") : TEXT("Show phone"));
+            })
+            .ColorAndOpacity(FSlateColor(Gold))
+        ]
+    ];
 
     TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
     const TCHAR* TabNames[] = {TEXT("Wallet"), TEXT("Contacts"), TEXT("Gallery"), TEXT("Inventory"), TEXT("Messages")};
@@ -220,6 +175,7 @@ void ALustHouseLobbyController::BeginPlay()
         + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 28, 24, 28)
         [
             SNew(SBox).WidthOverride(405).HeightOverride(430)
+                .Visibility_Lambda([this] { return bShowPhone ? EVisibility::Visible : EVisibility::Collapsed; })
             [
                 SNew(SBorder).BorderBackgroundColor(Panel).Padding(18)
                 [
@@ -256,32 +212,26 @@ void ALustHouseLobbyController::EndPlay(const EEndPlayReason::Type Reason)
 
 void ALustHouseLobbyController::Visit(int32 Index)
 {
-    auto* Game = Cast<ULustHouseGameInstance>(GetGameInstance());
-    const TCHAR* Status = TEXT("");
-    switch (Index)
+    if (Index < 0 || Index >= UE_ARRAY_COUNT(CasinoViews))
     {
-    case 0:
-        Status = Game->CheckIn() ? TEXT("You're checked in. Explore the casino entrance or the Velvet Bar.")
-                                 : TEXT("Reception is available throughout your stay.");
-        break;
-    case 1:
-        Status = TEXT("The casino entrance leads to the main floor.");
-        break;
-    case 2:
-        Status = TEXT("The Velvet Bar serves house cocktails. Top-shelf stock opens at High Roller.");
-        break;
-    case 3:
+        return;
+    }
+    const FCasinoView& View = CasinoViews[Index];
+    auto* Game = Cast<ULustHouseGameInstance>(GetGameInstance());
+    const TCHAR* Status = View.Description;
+    if (View.Stop == EStop::Reception && Game->CheckIn())
+    {
+        Status = TEXT("You're checked in. The hotel corridor is east of the roulette room.");
+    }
+    else if (View.Stop == EStop::Hotel)
+    {
         Status = Game->HasAccess(FName(TEXT("Access.PenthouseSuite")))
             ? TEXT("Your Inner Circle credentials grant penthouse access.")
-            : TEXT("Penthouse access requires Inner Circle status and 150 VIP tokens.");
-        break;
-    default:
-        return;
+            : TEXT("Guest rooms line this corridor. Penthouse access requires 150 VIP tokens.");
     }
     if (IsValid(LobbyCamera))
     {
-        LobbyCamera->SetActorLocationAndRotation(CameraPositions[Index],
-            (CameraTargets[Index] - CameraPositions[Index]).Rotation());
+        LobbyCamera->SetActorLocationAndRotation(View.Position, (View.Focus - View.Position).Rotation());
     }
     LobbyStatus = FText::FromString(Status);
     ShowTab(ActiveTab);

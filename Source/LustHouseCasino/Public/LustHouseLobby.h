@@ -30,6 +30,7 @@ private:
     TSharedPtr<SWidget> LobbyUI;
     TSharedPtr<SVerticalBox> PhoneBody;
     int32 ActiveTab = 0;
+    bool bShowPhone = false;
     FText LobbyStatus;
 };
 
