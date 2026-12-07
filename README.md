@@ -30,10 +30,19 @@
 ## Repository & Unreal Engine 5 Setup
 
 ### Prerequisites
-* **Unreal Engine 5** (5.4+ recommended, Windows Desktop target)
+* **Unreal Engine 5.8** (Windows Desktop target)
 * **Git** with **Git LFS** enabled
 
 ### First-Time Clone & Setup
 1. Install Git LFS once on your workstation:
    ```bash
    git lfs install
+   ```
+
+### Open the lobby prototype
+
+Open `LustHouseCasino.uproject` in Unreal Engine 5.8. On Windows, use a Visual Studio version supported by your Unreal installation with **Game development with C++** and a Windows SDK. Generate project files and build the **LustHouseCasinoEditor** target in **Development Editor / Win64**, then open the project and select **Play** or **Standalone Game**.
+
+The startup map is Unreal's Entry map. The lobby game mode assembles the reception, casino entrance, Velvet Bar and VIP doors from engine primitives when play begins. Select a destination to move the camera. Reception records check-in, and the concierge phone shows the wallet, Mint's chemistry, the cutaway gallery, inventory and concierge messages. VIP elevator access uses the same token thresholds as the wallet. Local progress uses the `LustHouse_Slot_01` save slot.
+
+The three row schemas are Blueprint-accessible C++ structs. Their seed JSON lives under `Content/Data`. The game instance loads it into runtime DataTables, and the same files can be imported into the editor using the corresponding row types. The chemistry component, character profile DataAsset type and cocktail station are Blueprint extension points. The cocktail station accepts pour and shake results from an eventual input HUD. The lobby's destination views are the current playable scope. Separate casino and bar levels, authored character assets, the cocktail timing HUD and cutaway playback require further implementation. Place cutaway MP4s under `Content/Movies` when available.

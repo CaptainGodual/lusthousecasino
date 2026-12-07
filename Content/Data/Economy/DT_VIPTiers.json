@@ -1,0 +1,46 @@
+[
+  {
+    "Name": "Tier_01_Guest",
+    "TierEnum": "Guest",
+    "TierDisplayName": "Casino Guest",
+    "MinTokensRequired": 0,
+    "FloorPayoutMultiplier": 1,
+    "UnlockedAccessTags": [
+      "Access.MainFloor",
+      "Access.VelvetBar.Standard"
+    ]
+  },
+  {
+    "Name": "Tier_02_HighRoller",
+    "TierEnum": "HighRoller",
+    "TierDisplayName": "High Roller",
+    "MinTokensRequired": 25,
+    "FloorPayoutMultiplier": 1.15,
+    "UnlockedAccessTags": [
+      "Access.HighLimitTables",
+      "Access.VelvetBar.TopShelf"
+    ]
+  },
+  {
+    "Name": "Tier_03_VelvetVIP",
+    "TierEnum": "VelvetVIP",
+    "TierDisplayName": "Velvet VIP",
+    "MinTokensRequired": 75,
+    "FloorPayoutMultiplier": 1.35,
+    "UnlockedAccessTags": [
+      "Access.PrivateBooths",
+      "Access.VelvetBar.Reserve"
+    ]
+  },
+  {
+    "Name": "Tier_04_InnerCircle",
+    "TierEnum": "InnerCircle",
+    "TierDisplayName": "Inner Circle",
+    "MinTokensRequired": 150,
+    "FloorPayoutMultiplier": 1.5,
+    "UnlockedAccessTags": [
+      "Access.PenthouseSuite",
+      "Access.AllAreas"
+    ]
+  }
+]

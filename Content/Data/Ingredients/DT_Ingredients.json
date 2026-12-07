@@ -1,0 +1,68 @@
+[
+  {
+    "Name": "ING_VelvetGin",
+    "DisplayName": "Velvet Gin",
+    "Category": "BaseSpirit",
+    "ChemistryDelta": {
+      "Sweetness": 5,
+      "Potency": 25,
+      "Spark": 10
+    },
+    "VIPTokenCost": 0
+  },
+  {
+    "Name": "ING_SpicedRum",
+    "DisplayName": "Midnight Rum",
+    "Category": "BaseSpirit",
+    "ChemistryDelta": {
+      "Sweetness": 15,
+      "Potency": 30,
+      "Spark": 5
+    },
+    "VIPTokenCost": 0
+  },
+  {
+    "Name": "ING_MintSimple",
+    "DisplayName": "Crushed Mint Syrup",
+    "Category": "Mixer",
+    "ChemistryDelta": {
+      "Sweetness": 30,
+      "Potency": 0,
+      "Spark": 15
+    },
+    "VIPTokenCost": 0
+  },
+  {
+    "Name": "ING_StarlightTonic",
+    "DisplayName": "Starlight Tonic",
+    "Category": "Mixer",
+    "ChemistryDelta": {
+      "Sweetness": 10,
+      "Potency": 0,
+      "Spark": 35
+    },
+    "VIPTokenCost": 0
+  },
+  {
+    "Name": "ING_ChiliBitters",
+    "DisplayName": "Ember Bitters",
+    "Category": "Modifier",
+    "ChemistryDelta": {
+      "Sweetness": -5,
+      "Potency": 20,
+      "Spark": 25
+    },
+    "VIPTokenCost": 5
+  },
+  {
+    "Name": "ING_GoldFlake",
+    "DisplayName": "24k Gold Garnish",
+    "Category": "Garnish",
+    "ChemistryDelta": {
+      "Sweetness": 15,
+      "Potency": 10,
+      "Spark": 20
+    },
+    "VIPTokenCost": 10
+  }
+]

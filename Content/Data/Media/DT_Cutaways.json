@@ -1,0 +1,30 @@
+[
+  {
+    "Name": "Cutaway_Mint_Signature01",
+    "DisplayTitle": "Electric Velvet",
+    "CharacterID": "Char_Mint",
+    "FirstUnlockTokenBonus": 15,
+    "LockedHint": "Serve Mint a drink hitting her ideal Sweetness & Spark target zone."
+  },
+  {
+    "Name": "Cutaway_Mint_AfterHours",
+    "DisplayTitle": "Midnight Toast",
+    "CharacterID": "Char_Mint",
+    "FirstUnlockTokenBonus": 25,
+    "LockedHint": "Reach Velvet VIP and trigger a second Signature Match with Mint."
+  },
+  {
+    "Name": "Cutaway_Intro_Shuttle",
+    "DisplayTitle": "Arrival at Lust House",
+    "CharacterID": "System",
+    "FirstUnlockTokenBonus": 5,
+    "LockedHint": "Complete the airport-to-casino shuttle arrival sequence."
+  },
+  {
+    "Name": "Cutaway_Suite_InnerCircle",
+    "DisplayTitle": "Beyond the Velvet Rope",
+    "CharacterID": "System",
+    "FirstUnlockTokenBonus": 50,
+    "LockedHint": "Unlock Inner Circle status and enter the private penthouse lounge."
+  }
+]

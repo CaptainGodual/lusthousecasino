@@ -1,0 +1,7 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Games",
+  "Description": "Lust House Casino: The Chemistry Chronicles",
+  "Modules": [{ "Name": "LustHouseCasino", "Type": "Runtime", "LoadingPhase": "Default" }]
+}
