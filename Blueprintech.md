@@ -88,4 +88,64 @@ Uses struct `FIngredientData`.
 
 ## 3. Component Spec: `BPC_ChemistryComponent`
 
-* **Path:** `Content/Characters/Base/BPC_ChemistryComponent
+* **Path:** `Content/Characters/Base/BPC_ChemistryComponent`
+* **Attached To:** `BP_LustHouseCharacter`
+
+### Variables & Dispatchers
+* **Variables:**
+  * `CharacterData` (`DA_CharacterProfile` — Instance Editable, Expose on Spawn)
+  * `CurrentChemistry` (`FChemistryProfile`)
+  * `bIsBurnedOut` (`Boolean`, Default: `false`)
+* **Event Dispatchers:**
+  * `OnChemistryUpdated(FChemistryProfile NewProfile, E_ChemistryReaction Reaction)`
+  * `OnSignatureMatchTriggered(Name CutawayID, MediaSource CutawayMedia)`
+  * `OnBurnoutTriggered(Name ExceededAxisName)`
+
+### Execution Logic: `ApplyDrinkChemistry(InDelta, ShakeQualityMultiplier)`
+1. **Scale & Clamp:**
+   * Multiply `InDelta.Spark` by `ShakeQualityMultiplier` (`0.80`–`1.25`).
+   * Add scaled `InDelta` to `CurrentChemistry` and clamp all three floats to `[0.0, 100.0]`.
+2. **Burnout Evaluation (Priority Check):**
+   * Compare `CurrentChemistry` against `CharacterData->BurnoutThreshold`.
+   * If any axis exceeds its threshold:
+     * Set `bIsBurnedOut = true`.
+     * Broadcast `OnBurnoutTriggered(AxisName)` and `OnChemistryUpdated(CurrentChemistry, Overwhelmed)`.
+     * Sync state to `GI_LustHouse` and exit function.
+3. **Target Zone Evaluation:**
+   * Check if `Sweetness`, `Potency`, and `Spark` all fall inclusively between `CharacterData->IdealMin` and `CharacterData->IdealMax`.
+   * **If True (`SignatureMatch`):**
+     * Broadcast `OnSignatureMatchTriggered(SignatureCutawayID, SignatureCutawayVideo)`.
+     * Broadcast `OnChemistryUpdated(CurrentChemistry, SignatureMatch)`.
+   * **If False:**
+     * Compare Euclidean distance to `IdealMin/Max` midpoint before vs. after drink.
+     * Broadcast `OnChemistryUpdated` with `Pleased` (distance decreased) or `Neutral` (distance increased/unchanged).
+4. **Persistence Sync:**
+   * Call `GI_LustHouse->SyncCharacterChemistry(CharacterID, CurrentChemistry, bIsBurnedOut)`.
+
+---
+
+## 4. Mini-Game Spec: `BP_CocktailStation`
+
+* **Path:** `Content/MiniGames/VelvetBar/BP_CocktailStation`
+* **Parent Class:** `BP_MiniGameBase` (Implements `BPI_Interactable`)
+
+### State Machine (`E_BarState`)
+
+```text
+[State_Idle] 
+   │  (Player triggers BPI_Interactable::Interact)
+   ▼
+[State_OrderIntro] ──► Blend camera to Cam_BarCounter; swap IMC_Gameplay -> IMC_MiniGame; show NPC hint
+   │
+   ▼
+[State_BuildDrink] ──► Pick 1 BaseSpirit, 1 Mixer, 1 Modifier, 1 Garnish; lerp Glass Dynamic Material
+   │
+   ▼
+[State_PourAndShake] ──► Pour hold-release (1.15x / 0.85x) + 3s Shake rhythm (up to 1.25x Spark; -10 Sweet penalty if over-shaken)
+   │
+   ▼
+[State_ServeAndCutaway] ──► Call TargetNPC->BPC_ChemistryComponent->ApplyDrinkChemistry()
+   │
+   ├──► (If SignatureMatch) ──► Open WBP_CutawayPlayer -> Play UMediaPlayer (.mp4) -> Grant VIP Tokens
+   │
+   └──► Restore IMC_Gameplay; blend camera back to Player; return to [State_Idle]
