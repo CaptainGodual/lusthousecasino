@@ -21,9 +21,9 @@
 
 | Document | Description |
 | :--- | :--- |
-| [`GDD.md`](./GDD.md) | High-level Game Design Document covering core loop, Velvet Bar mechanics, folder structure, and milestone roadmap. |
-| [`TECHNICAL_BLUEPRINT.md`](./TECHNICAL_BLUEPRINT.md) | Implementation specs for Core Enums, Structs, `BPC_ChemistryComponent`, `BP_CocktailStation` state machine, `GI_LustHouse`, and `USG_LustHouseSave`. |
-| [`DATA_SCHEMAS.md`](./DATA_SCHEMAS.md) | DataTable row definitions (`DT_Cutaways`, `DT_VIPTiers`) and event-driven `WBP_SmartphoneHUD` UI bindings. |
+| [`GDD.md`](./GAMEDESIGN.MD) | High-level Game Design Document covering core loop, Velvet Bar mechanics, folder structure, and milestone roadmap. |
+| [`TECHNICAL_BLUEPRINT.md`](./Blueprintech.md) | Implementation specs for Core Enums, Structs, `BPC_ChemistryComponent`, `BP_CocktailStation` state machine, `GI_LustHouse`, and `USG_LustHouseSave`. |
+| [`DATA_SCHEMAS.md`](./datatableandui.md) | DataTable row definitions (`DT_Cutaways`, `DT_VIPTiers`) and event-driven `WBP_SmartphoneHUD` UI bindings. |
 
 ---
 
