@@ -208,7 +208,7 @@ namespace
                     const double DoorY = 2240 + Side * 120;
                     Box({X + 80, DoorY, 235}, {166, 14, 13}, EFinish::Highlight);
                     Box({X + 8, DoorY, 115}, {12, 14, 225}, EFinish::Brass);
-                    Light({X + 90, 2240, 335}, Finishes[3], 2800, 430);
+                    Light({X + 90, 2240, 335}, Finishes[9], 4200, 490);
                 }
             }
 
@@ -413,12 +413,12 @@ namespace
                 for (const double Y : {-340.0, 297.0})
                 {
                     Blackjack({X, Y, 0});
-                    Light({X, Y, 360}, Finishes[9], 4800, 480);
+                    Light({X, Y, 360}, Finishes[9], 7800, 620);
                 }
                 for (const double Y : {925.0, 1535.0})
                 {
                     Roulette({X, Y, 0});
-                    Light({X, Y, 360}, Finishes[9], 4800, 480);
+                    Light({X, Y, 360}, Finishes[9], 7800, 620);
                 }
             }
         }
@@ -495,7 +495,7 @@ namespace
             {
                 Box({-1210, Y, 176}, {10, 10, 130}, EFinish::Brass);
             }
-            Light({-1380, 410, 212}, Finishes[9], 3600, 440);
+            Light({-1380, 410, 240}, Finishes[9], 5100, 520);
 
             // Reception, lounge islands and the hotel's east entrance.
             Box({-1500, 1430, 55}, {86, 1040, 110}, EFinish::Marble);
@@ -503,7 +503,7 @@ namespace
             for (const double Y : {1060.0, 1430.0, 1800.0})
             {
                 Box({-1495, Y, 142}, {9, 44, 30}, EFinish::Glass);
-                Light({-1635, Y, 260}, Finishes[3], 3300, 490);
+                Light({-1635, Y, 300}, Finishes[9], 5600, 575);
             }
             for (const double Y : {1060.0, 1720.0})
             {
@@ -526,6 +526,20 @@ namespace
 
         void Lighting()
         {
+            // Warm-white ceiling fill makes the cross aisle and cabinet faces readable.
+            // The colored lights remain close to their fixtures.
+            const FLinearColor WarmWhite(1.0f, 0.87f, 0.75f);
+            for (const double Y : {-1925.0, -960.0, 660.0, 1510.0})
+            {
+                Light({-815, Y, 550}, WarmWhite, 14500, 1050);
+            }
+            for (const double X : {260.0, 1000.0, 1570.0})
+            {
+                Light({X, -1760, 495}, WarmWhite, 10800, 900);
+            }
+            Light({-1820, 0, 490}, WarmWhite, 13500, 960);
+            Light({-1570, -1240, 530}, WarmWhite, 11000, 850);
+
             for (const double Y : {-2540.0, 1850.0})
             {
                 Bar({-1180, Y, 644}, {1890, Y, 644}, 19, 19, EFinish::Cyan);
@@ -575,6 +589,9 @@ namespace
                 Post->Settings.bOverride_AutoExposureMaxBrightness = true;
                 Post->Settings.AutoExposureMinBrightness = 0.65f;
                 Post->Settings.AutoExposureMaxBrightness = 0.65f;
+                // Lift the fixed baseline exposure across all destination views.
+                Post->Settings.bOverride_AutoExposureBias = true;
+                Post->Settings.AutoExposureBias = 0.6f;
                 Post->Settings.bOverride_BloomIntensity = true;
                 Post->Settings.BloomIntensity = 0.85f;
             }
